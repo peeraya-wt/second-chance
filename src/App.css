@@ -1,0 +1,78 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --pink-primary: #F04491;
+  --pink-hover: #DD287A;
+  --pink-light: #FFE1EF;
+  --pink-soft: #FFF1F7;
+  --pink-border: #F8C9DF;
+  --pink-dark: #812B53;
+  --text-main: #71344F;
+  --text-muted: #BD7898;
+  --white: #FFFFFF;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'Prompt', sans-serif;
+  background-color: #FFF7FB;
+  color: var(--text-main);
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background-color: #FFC1DC;
+  color: #812B53;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FFF1F7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #F4A4C7;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #F04491;
+}
+
+/* Input focus */
+input:focus,
+textarea:focus {
+  outline-color: #F04491;
+}
+
+/* Smooth transitions */
+button,
+a {
+  transition: all 0.2s ease;
+}

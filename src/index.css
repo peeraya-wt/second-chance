@@ -1,0 +1,331 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Prompt', sans-serif;
+  background-color: #FAF8F4;
+  color: #49392E;
+}
+
+button, input, textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* =================================
+   SELL PRODUCT - PINK POP THEME
+================================= */
+
+.sell-page {
+  min-height: 100vh;
+  padding: 40px 20px 70px;
+  background: #FFF1F7;
+  color: #71344F;
+}
+
+.sell-container {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.sell-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border: 1px solid #F8C9DF;
+  border-radius: 12px;
+  background: white;
+  color: #812B53;
+  font-size: 14px;
+}
+
+.sell-back:hover {
+  background: #FFE1EF;
+  transform: translateX(-3px);
+}
+
+.sell-heading {
+  margin: 35px 0 28px;
+  text-align: center;
+}
+
+.sell-heading span {
+  color: #F04491;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+}
+
+.sell-heading h1 {
+  margin-top: 12px;
+  font-size: 32px;
+  font-weight: 700;
+  color: #812B53;
+}
+
+.sell-heading p {
+  margin-top: 8px;
+  color: #BD7898;
+  font-size: 14px;
+}
+
+.sell-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sell-panel {
+  padding: 28px;
+  border: 1px solid #F8D8E7;
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 5px 20px rgba(240, 68, 145, 0.06);
+}
+
+.sell-section-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 25px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #FCE4EF;
+  color: #F04491;
+}
+
+.sell-section-title h2 {
+  color: #812B53;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.sell-section-title p {
+  margin-top: 4px;
+  color: #BD7898;
+  font-size: 12px;
+}
+
+.sell-image-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sell-upload-box,
+.sell-image-preview {
+  position: relative;
+  display: flex;
+  min-height: 150px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px dashed #F4A4C7;
+  border-radius: 16px;
+  background: #FFF7FB;
+}
+
+.sell-upload-box {
+  gap: 9px;
+  color: #F04491;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.sell-upload-box:hover {
+  border-color: #F04491;
+  background: #FFE1EF;
+}
+
+.sell-upload-box span {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.sell-upload-box small {
+  color: #BD7898;
+  font-size: 11px;
+}
+
+.sell-image-preview {
+  border-style: solid;
+  border-color: #F8D8E7;
+}
+
+.sell-image-preview img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+}
+
+.sell-image-preview button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #F04491;
+  color: white;
+}
+
+.sell-image-preview span {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #F04491;
+  color: white;
+  font-size: 11px;
+}
+
+.sell-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 19px 0 9px;
+  color: #812B53;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.sell-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 15px;
+  border: 1px solid #F3C8DC;
+  border-radius: 11px;
+  background: #FFFAFC;
+  color: #71344F;
+  font-size: 13px;
+  outline: none;
+  transition: 0.2s;
+}
+
+.sell-input:focus {
+  border-color: #F04491;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(240, 68, 145, 0.10);
+}
+
+.sell-input::placeholder {
+  color: #C99AB0;
+}
+
+.sell-textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.sell-two-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sell-error {
+  padding: 14px 17px;
+  border: 1px solid #F5A8BC;
+  border-radius: 12px;
+  background: #FFF0F2;
+  color: #C83259;
+  font-size: 13px;
+}
+
+.sell-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.sell-cancel,
+.sell-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: 0.2s;
+}
+
+.sell-cancel {
+  border: 1px solid #F3C8DC;
+  background: white;
+  color: #812B53;
+}
+
+.sell-cancel:hover {
+  background: #FFE1EF;
+}
+
+.sell-submit {
+  background: #F04491;
+  color: white;
+  box-shadow: 0 5px 14px rgba(240, 68, 145, 0.20);
+}
+
+.sell-submit:hover {
+  background: #DD287A;
+  transform: translateY(-2px);
+}
+
+.sell-submit:disabled,
+.sell-cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .sell-page {
+    padding: 22px 14px 45px;
+  }
+
+  .sell-heading h1 {
+    font-size: 25px;
+  }
+
+  .sell-panel {
+    padding: 19px;
+    border-radius: 17px;
+  }
+
+  .sell-image-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sell-two-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .sell-actions {
+    flex-direction: column-reverse;
+  }
+
+  .sell-cancel,
+  .sell-submit {
+    width: 100%;
+  }
+}
