@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-function NotificationBell({ user, onProductClick }) {
+function NotificationBell({ user, onProductClick, onOrdersClick }) {
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
@@ -145,15 +145,27 @@ function NotificationBell({ user, onProductClick }) {
   }
 
   const handleNotificationClick = async (item) => {
-    if (!item.is_read) {
-      await markAsRead(item.id)
-    }
-
-    if (item.product_id && onProductClick) {
-      setIsOpen(false)
-      onProductClick(item.product_id)
-    }
+  if (!item.is_read) {
+    await markAsRead(item.id)
   }
+
+  setIsOpen(false)
+
+  // แจ้งเตือนเกี่ยวกับสินค้า
+  if (item.product_id && onProductClick) {
+    onProductClick(item.product_id)
+    return
+  }
+
+  // แจ้งเตือนคำสั่งซื้อและนัดหมาย
+  if (
+    ['appointment_proposed', 'appointment_response'].includes(item.type) ||
+    item.type === 'order' ||
+    item.type === 'new_order'
+  ) {
+    if (onOrdersClick) onOrdersClick()
+  }
+}
 
   if (!user?.id) return null
 

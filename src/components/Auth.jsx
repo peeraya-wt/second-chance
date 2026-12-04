@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase'
 
 function Auth({ onLogin }) {
   const [isRegister, setIsRegister] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [studentId, setStudentId] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -21,7 +22,6 @@ function Auth({ onLogin }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  // สร้างอีเมลภายในจากรหัสนักศึกษา
   const getAuthEmail = (id) => {
     return `${id}@secondchance.invalid`
   }
@@ -33,13 +33,11 @@ function Auth({ onLogin }) {
 
     const cleanStudentId = studentId.trim()
 
-    // ตรวจสอบรหัสนักศึกษา
     if (!/^[0-9]{11}$/.test(cleanStudentId)) {
       setError('กรุณากรอกรหัสนักศึกษาเป็นตัวเลข 11 หลัก')
       return
     }
 
-    // ตรวจสอบรหัสผ่าน
     if (password.length < 6) {
       setError('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร')
       return
@@ -75,9 +73,7 @@ function Auth({ onLogin }) {
             errorMessage.includes('already registered') ||
             errorMessage.includes('already exists')
           ) {
-            throw new Error(
-              'รหัสนักศึกษานี้ถูกใช้สมัครสมาชิกแล้ว'
-            )
+            throw new Error('รหัสนักศึกษานี้ถูกใช้สมัครสมาชิกแล้ว')
           }
 
           throw error
@@ -92,11 +88,10 @@ function Auth({ onLogin }) {
           setConfirmPassword('')
         }
       } else {
-        const { data, error } =
-          await supabase.auth.signInWithPassword({
-            email: authEmail,
-            password
-          })
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: authEmail,
+          password
+        })
 
         if (error) throw error
 
@@ -113,7 +108,7 @@ function Auth({ onLogin }) {
     <div className="auth-page">
       <div className="auth-layout">
 
-        {/* ฝั่งซ้าย */}
+        {/* ฝั่งซ้าย: ภาพตกแต่ง Kawaii */}
         <section className="auth-visual">
           <div className="auth-visual-overlay" />
 
@@ -140,6 +135,41 @@ function Auth({ onLogin }) {
               </p>
             </div>
 
+            {/* มุมตกแต่งถุงผ้าและน้องแมว */}
+            <div className="auth-kawaii-scene">
+              <div className="kawaii-sticker kitty-sticker">
+                <span>🐱</span>
+                <small>hello!</small>
+              </div>
+
+              <div className="kawaii-sticker tote-sticker">
+                <span>🛍️</span>
+                <small>reuse me</small>
+              </div>
+
+              <div className="kawaii-sticker heart-sticker">
+                💗
+              </div>
+
+              <div className="kawaii-sticker star-sticker">
+                ✨
+              </div>
+
+              <div className="kawaii-items-card">
+                <span className="kawaii-items-title">
+                  little things, new stories
+                </span>
+                <div className="kawaii-items-grid">
+                  <span title="อุปกรณ์ไอที">💻</span>
+                  <span title="หนังสือเรียน">📚</span>
+                  <span title="เสื้อผ้า">👕</span>
+                  <span title="อุปกรณ์การเรียน">✏️</span>
+                  <span title="ของใช้ทั่วไป">🧸</span>
+                  <span title="สินค้าอื่น ๆ">🎀</span>
+                </div>
+              </div>
+            </div>
+
             <div className="auth-visual-bottom">
               <span>BUY LESS. SHARE MORE.</span>
               <span>© SECOND CHANCE 2026</span>
@@ -147,7 +177,7 @@ function Auth({ onLogin }) {
           </div>
         </section>
 
-        {/* ฝั่งขวา */}
+        {/* ฝั่งขวา: แบบฟอร์ม */}
         <section className="auth-form-section">
           <div className="auth-form-card">
 
@@ -171,6 +201,20 @@ function Auth({ onLogin }) {
                   : 'เข้าสู่ระบบเพื่อค้นพบสิ่งของชิ้นใหม่ของคุณ'}
               </p>
             </div>
+
+            {!isRegister && (
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = '/admin/login'
+                }}
+                className="auth-admin-button"
+              >
+                <Lock size={17} />
+                เข้าสู่ระบบผู้ดูแลระบบ
+                <span>✦</span>
+              </button>
+            )}
 
             <div className="auth-tabs">
               <button
@@ -203,7 +247,7 @@ function Auth({ onLogin }) {
                 รหัสนักศึกษา
               </label>
 
-              <div className="auth-input-wrap">
+              <div className="auth-input-wrap auth-wavy-input">
                 <GraduationCap size={18} />
 
                 <input
@@ -219,13 +263,14 @@ function Auth({ onLogin }) {
                   maxLength={11}
                   required
                 />
+                <span className="auth-input-sparkle">✿</span>
               </div>
 
               <label className="auth-label">
                 รหัสผ่าน
               </label>
 
-              <div className="auth-input-wrap">
+              <div className="auth-input-wrap auth-wavy-input">
                 <Lock size={18} />
 
                 <input
@@ -253,31 +298,30 @@ function Auth({ onLogin }) {
                     ยืนยันรหัสผ่าน
                   </label>
 
-                  <div className="auth-input-wrap">
+                  <div className="auth-input-wrap auth-wavy-input">
                     <Lock size={18} />
 
                     <input
                       type="password"
                       placeholder="กรอกรหัสผ่านอีกครั้ง"
                       value={confirmPassword}
-                      onChange={(e) =>
-                        setConfirmPassword(e.target.value)
-                      }
+                      onChange={(e) => setConfirmPassword(e.target.value)}
                       required
                     />
+                    <span className="auth-input-sparkle">♡</span>
                   </div>
                 </>
               )}
 
               {error && (
                 <div className="auth-error">
-                  {error}
+                  <span>💗</span> {error}
                 </div>
               )}
 
               {message && (
                 <div className="auth-success">
-                  {message}
+                  <span>🌷</span> {message}
                 </div>
               )}
 

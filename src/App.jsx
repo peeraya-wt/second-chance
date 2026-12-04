@@ -11,6 +11,8 @@ import {
   X,
   Heart,
   Package,
+  ShieldCheck,
+ShoppingCart,
 } from 'lucide-react'
 
 import MyProductsSection from './components/MyProductsSection'
@@ -23,12 +25,17 @@ import Auth from './components/Auth'
 import Profile from './components/Profile'
 import NotificationBell from './components/NotificationBell'
 import Toast from './components/Toast'
+import Cart from './components/Cart'
+import Orders from './components/Orders'
+import AdminLogin from './admin/AdminLogin'
+import AdminDashboard from './admin/AdminDashboard'
 import { supabase } from './lib/supabase'
 import './App.css'
 
 function App() {
   const [search, setSearch] = useState('')
   const [user, setUser] = useState(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
   const [showSell, setShowSell] = useState(false)
   const [editingProduct, setEditingProduct] = useState(null)
@@ -39,6 +46,9 @@ function App() {
   const [showMyProducts, setShowMyProducts] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [toast, setToast] = useState(null)
+  const [showCart, setShowCart] = useState(false)
+  const [showOrders, setShowOrders] = useState(false)
+const [cartCount, setCartCount] = useState(0)
 
 const showToast = (type, title, message = '') => {
   setToast({
@@ -62,6 +72,52 @@ const closeToast = () => {
     'อื่น ๆ'
   ]
 
+  // โหลดจำนวนสินค้าในตะกร้า
+useEffect(() => {
+  if (!user?.id) {
+    setCartCount(0)
+    return
+  }
+
+  let mounted = true
+
+  const loadCartCount = async () => {
+    const { count, error } = await supabase
+      .from('cart_items')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+
+    if (!mounted) return
+
+    if (error) {
+      console.error('Cart count error:', error)
+      return
+    }
+
+    setCartCount(count || 0)
+  }
+
+  loadCartCount()
+
+  const channel = supabase
+    .channel(`cart-count-${user.id}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'cart_items',
+        filter: `user_id=eq.${user.id}`
+      },
+      () => loadCartCount()
+    )
+    .subscribe()
+
+  return () => {
+    mounted = false
+    supabase.removeChannel(channel)
+  }
+}, [user?.id])
   // ตรวจสอบสถานะการเข้าสู่ระบบ
   useEffect(() => {
     let mounted = true
@@ -74,6 +130,7 @@ const closeToast = () => {
       setUser(session?.user ?? null)
 
       if (event === 'SIGNED_OUT') {
+        setShowCart(false)
         setShowSell(false)
         setEditingProduct(null)
         setSelectedProduct(null)
@@ -108,6 +165,39 @@ const closeToast = () => {
   }, [])
 
   // ออกจากระบบทุกอุปกรณ์
+  // ตรวจสอบสิทธิ์ผู้ดูแลระบบ
+useEffect(() => {
+  let mounted = true
+
+  const checkAdmin = async () => {
+    if (!user) {
+      setIsAdmin(false)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (!mounted) return
+
+    if (error) {
+      console.error('Admin check error:', error)
+      setIsAdmin(false)
+      return
+    }
+
+    setIsAdmin(!!data)
+  }
+
+  checkAdmin()
+
+  return () => {
+    mounted = false
+  }
+}, [user])
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut({
       scope: 'global'
@@ -126,6 +216,7 @@ const closeToast = () => {
 }
 
     setUser(null)
+    setShowCart(false)
     setShowSell(false)
     setEditingProduct(null)
     setSelectedProduct(null)
@@ -135,8 +226,22 @@ const closeToast = () => {
     setMenuOpen(false)
   }
 
+  
   // กลับไปหน้าหลัก
+  const handleOpenCart = () => {
+    setShowCart(true)
+    setShowSell(false)
+    setEditingProduct(null)
+    setSelectedProduct(null)
+    setShowFavorites(false)
+    setShowMyProducts(false)
+    setShowProfile(false)
+    setMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const handleGoHome = () => {
+    setShowCart(false)
     setShowSell(false)
     setEditingProduct(null)
     setSelectedProduct(null)
@@ -148,6 +253,19 @@ const closeToast = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+// เปิดหน้าคำสั่งซื้อ
+const handleOpenOrders = () => {
+  setShowOrders(true)
+  setShowCart(false)
+  setShowSell(false)
+  setEditingProduct(null)
+  setSelectedProduct(null)
+  setShowFavorites(false)
+  setShowMyProducts(false)
+  setShowProfile(false)
+  setMenuOpen(false)
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
   // เปิดหน้าลงขายสินค้า
   const handleSell = () => {
     setShowSell(true)
@@ -252,7 +370,22 @@ const closeToast = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // กำลังตรวจสอบสถานะบัญชี
+  // ================================
+// ADMIN ROUTES
+// ================================
+
+const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
+
+// หน้าเข้าสู่ระบบผู้ดูแล
+if (currentPath === '/admin/login') {
+  return <AdminLogin />
+}
+
+// หน้า Dashboard ผู้ดูแล
+if (currentPath === '/admin') {
+  return <AdminDashboard />
+}
+// กำลังตรวจสอบสถานะบัญชี
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#FFF7FB]">
@@ -268,7 +401,33 @@ const closeToast = () => {
   if (!user) {
     return <Auth onLogin={(loggedInUser) => setUser(loggedInUser)} />
   }
+// หน้าคำสั่งซื้อ
+if (showOrders) {
+  return (
+    <Orders
+      user={user}
+      onBack={() => setShowOrders(false)}
+      showToast={showToast}
+    />
+  )
+}
+  // หน้าตะกร้าสินค้า
+if (showCart) {
+  return (
+    <>
+      <Toast toast={toast} onClose={closeToast} />
 
+      <Cart
+        user={user}
+        onBack={() => setShowCart(false)}
+        showToast={showToast}
+        onSuccess={() => {
+          setProductRefresh((previous) => previous + 1)
+        }}
+      />
+    </>
+  )
+}
   // หน้าโปรไฟล์สมาชิก
   if (showProfile) {
     return (
@@ -324,6 +483,9 @@ const closeToast = () => {
         product={selectedProduct}
         user={user}
         onBack={handleBackFromDetail}
+         onCartUpdated={() => {
+    setCartCount((current) => current + 1)
+  }}
       />
     </>
   )
@@ -414,27 +576,61 @@ const closeToast = () => {
     สินค้าทั้งหมด
   </button>
 
+<button
+  onClick={handleOpenOrders}
+  className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium transition hover:text-[#D9468C]"
+>
+  <Package size={17} className="shrink-0" />
+  คำสั่งซื้อ
+</button>
   <button
     onClick={handleOpenProfile}
     className="flex items-center gap-2 text-sm font-medium transition hover:text-[#D9468C]"
   >
     <UserRound size={17} />
-    โปรไฟล์ของฉัน
+    โปรไฟล์ของฉัน 
   </button>
-
+{isAdmin && (
+  <button
+    onClick={() => {
+      window.location.href = '/admin'
+    }}
+    className="flex items-center gap-2 text-sm font-semibold text-[#D9468C] transition hover:text-[#812B53]"
+  >
+    <ShieldCheck size={17} />
+    Admin
+  </button>
+)}
 </div>
 
 
           {/* Right Navigation */}
           <div className="relative flex items-center gap-3">
 
+            {/* Shopping Cart */}
+<button
+  type="button"
+  onClick={handleOpenCart}
+  className="relative flex h-10 w-10 items-center justify-center rounded-xl text-[#812B53] transition hover:bg-[#F8D8E7]"
+  aria-label="ตะกร้าสินค้า"
+>
+  <ShoppingCart size={21} />
+
+  {cartCount > 0 && (
+    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D9468C] px-1 text-[10px] font-bold text-white">
+      {cartCount > 99 ? '99+' : cartCount}
+    </span>
+  )}
+</button>
             {/* Notification Bell */}
             <NotificationBell
               user={user}
               onProductClick={handleNotificationProductClick}
+              onOrdersClick={handleOpenOrders}
             />
 
-            {/* Member Name - แสดงเพียงครั้งเดียว */}
+
+            {/* Member Name */}
             <div className="hidden items-center gap-2 rounded-full bg-[#F8D8E7] px-3 py-2 sm:flex">
               <UserRound size={17} />
               <span className="max-w-[130px] truncate text-xs">
@@ -449,10 +645,12 @@ const closeToast = () => {
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
               className="rounded-xl p-2 transition hover:bg-[#F8D8E7] md:hidden"
-              aria-label="เปิดเมนู"
+              aria-label="Open menu"
             >
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
+
+
 
             {/* Desktop Logout */}
             <button
@@ -464,7 +662,7 @@ const closeToast = () => {
               ออกจากระบบ
             </button>
 
-            {/* Mobile Menu */}
+                        {/* Mobile Menu */}
             {menuOpen && (
               <div className="absolute right-0 top-14 z-50 w-56 rounded-2xl border border-[#F8D8E7] bg-white p-3 shadow-xl md:hidden">
 
@@ -481,6 +679,18 @@ const closeToast = () => {
                   <UserRound size={17} />
                   โปรไฟล์ของฉัน
                 </button>
+
+                {isAdmin && (
+                  <button
+                    onClick={() => {
+                      window.location.href = '/admin'
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-[#D9468C] hover:bg-[#FFF7FB]"
+                  >
+                    <ShieldCheck size={17} />
+                    Admin
+                  </button>
+                )}
 
                 <button
                   onClick={handleSell}
@@ -500,7 +710,6 @@ const closeToast = () => {
 
               </div>
             )}
-
           </div>
         </div>
       </nav>
