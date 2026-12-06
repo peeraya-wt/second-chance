@@ -207,7 +207,28 @@ export default function AdminDashboard() {
       return
     }
 
-    setOrders(orderData || [])
+    
+    // จับคู่รหัสผู้ซื้อและผู้ขายกับชื่อสมาชิกจาก profiles
+    const memberMap = new Map(
+      (membersWithStudentId || []).map((member) => [
+        member.user_id || member.id,
+        getValue(member, [
+          'display_name',
+          'full_name',
+          'name',
+          'username',
+        ]) || 'ไม่ระบุชื่อ',
+      ])
+    )
+
+    const ordersWithNames = (orderData || []).map((order) => ({
+      ...order,
+      buyer_name: memberMap.get(order.buyer_id) || 'ไม่พบชื่อสมาชิก',
+      seller_name: memberMap.get(order.seller_id) || 'ไม่พบชื่อสมาชิก',
+    }))
+
+    setOrders(ordersWithNames)
+
 
     setStats({
       total: totalResult.count || 0,
@@ -288,7 +309,7 @@ export default function AdminDashboard() {
               onClick={() => {
                 window.location.href = '/'
               }}
-              className="hidden items-center gap-2 rounded-xl border border-pink-100 px-3 py-2 text-sm hover:bg-pink-50 sm:flex"
+              className="flex items-center gap-2 rounded-xl border border-pink-100 px-3 py-2 text-xs sm:text-sm hover:bg-pink-50"
             >
               <ArrowLeft size={16} />
               หน้าเว็บไซต์
@@ -638,11 +659,11 @@ export default function AdminDashboard() {
                       </td>
 
                       <td className="px-5 py-4 text-gray-600">
-                        {order.buyer_id?.slice(0, 8) || '-'}
+                        {order.buyer_name}
                       </td>
 
                       <td className="px-5 py-4 text-gray-600">
-                        {order.seller_id?.slice(0, 8) || '-'}
+                        {order.seller_name}
                       </td>
 
                       <td className="px-5 py-4">
