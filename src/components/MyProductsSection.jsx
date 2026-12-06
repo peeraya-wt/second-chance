@@ -12,7 +12,11 @@ import {
   RotateCcw,
   Layers,
   X,
-  AlertTriangle
+  AlertTriangle,
+  Heart,
+  Users,
+  LoaderCircle,
+  UserRound
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -29,6 +33,53 @@ function MyProductsSection({
   const [updatingStatusId, setUpdatingStatusId] = useState(null)
   const [activeTab, setActiveTab] = useState('all')
   const [pendingAction, setPendingAction] = useState(null)
+
+  // ระบบรายชื่อผู้กดถูกใจ
+  const [favoriteCounts, setFavoriteCounts] = useState({})
+  const [selectedFavoriteProduct, setSelectedFavoriteProduct] = useState(null)
+  const [favoriteUsers, setFavoriteUsers] = useState([])
+  const [loadingFavorites, setLoadingFavorites] = useState(false)
+
+  // แปลง URL รูปโปรไฟล์
+  const getAvatarUrl = async (avatarPath) => {
+    if (!avatarPath) return null
+
+    if (avatarPath.startsWith('http')) {
+      return avatarPath
+    }
+
+    const { data, error } = await supabase.storage
+      .from('avatars')
+      .createSignedUrl(avatarPath, 3600)
+
+    if (error) {
+      console.error('Avatar URL error:', error)
+      return null
+    }
+
+    return data?.signedUrl || null
+  }
+
+  // โหลดจำนวนคนกดถูกใจสินค้า
+  const fetchFavoriteCounts = async (productList) => {
+    const results = await Promise.all(
+      productList.map(async (product) => {
+        const { data, error } = await supabase.rpc(
+          'get_product_favorites',
+          { target_product_id: product.id }
+        )
+
+        if (error) {
+          console.error('Fetch favorite count error:', error)
+          return [product.id, null]
+        }
+
+        return [product.id, data?.length || 0]
+      })
+    )
+
+    setFavoriteCounts(Object.fromEntries(results))
+  }
 
   // โหลดสินค้าของฉัน
   const fetchMyProducts = async () => {
@@ -88,11 +139,66 @@ function MyProductsSection({
 
     setProducts(productsWithImages)
     setLoading(false)
+
+    // โหลดจำนวนคนกดถูกใจ
+    await fetchFavoriteCounts(productsWithImages)
   }
 
   useEffect(() => {
     fetchMyProducts()
   }, [user?.id])
+
+  // เปิดรายชื่อผู้กดถูกใจ
+  const handleShowFavorites = async (product) => {
+    setSelectedFavoriteProduct(product)
+    setFavoriteUsers([])
+    setLoadingFavorites(true)
+
+    try {
+      const { data, error } = await supabase.rpc(
+        'get_product_favorites',
+        { target_product_id: product.id }
+      )
+
+      if (error) throw error
+
+      const usersWithAvatars = await Promise.all(
+        (data || []).map(async (favorite) => ({
+          ...favorite,
+          display_name:
+            favorite.display_name || 'สมาชิก SECOND CHANCE',
+          display_avatar: await getAvatarUrl(favorite.avatar_url)
+        }))
+      )
+
+      setFavoriteUsers(usersWithAvatars)
+
+      // อัปเดตจำนวนให้ตรงกับข้อมูลล่าสุด
+      setFavoriteCounts((previous) => ({
+        ...previous,
+        [product.id]: usersWithAvatars.length
+      }))
+    } catch (error) {
+      console.error('Load favorite users error:', error)
+
+      showToast?.(
+        'error',
+        'โหลดรายชื่อไม่สำเร็จ',
+        error.message || 'กรุณาลองอีกครั้ง'
+      )
+
+      setSelectedFavoriteProduct(null)
+    } finally {
+      setLoadingFavorites(false)
+    }
+  }
+
+  // ปิดหน้าต่างรายชื่อ
+  const closeFavorites = () => {
+    if (loadingFavorites) return
+    setSelectedFavoriteProduct(null)
+    setFavoriteUsers([])
+  }
 
   // เปิดหน้าต่างยืนยันเปลี่ยนสถานะ
   const handleChangeStatus = (product) => {
@@ -230,6 +336,12 @@ function MyProductsSection({
         previous.filter((item) => item.id !== product.id)
       )
 
+      setFavoriteCounts((previous) => {
+        const next = { ...previous }
+        delete next[product.id]
+        return next
+      })
+
       showToast?.(
         'success',
         'ลบประกาศสินค้าสำเร็จแล้ว',
@@ -283,7 +395,133 @@ function MyProductsSection({
     pendingAction.product?.status !== 'sold'
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#49392E]">
+    <div className="min-h-screen bg-[#FFF7FB] text-[#812B53]">
+
+      {/* Favorites Modal */}
+      {selectedFavoriteProduct && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-sm"
+          onClick={closeFavorites}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-pink-100 bg-pink-50 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-pink-500">
+                  <Heart size={23} fill="currentColor" />
+                </div>
+
+                <div>
+                  <h2 className="font-bold text-[#812B53]">
+                    คนที่ถูกใจสินค้านี้
+                  </h2>
+                  <p className="text-xs text-pink-500">
+                    {selectedFavoriteProduct.title}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeFavorites}
+                disabled={loadingFavorites}
+                className="rounded-full p-2 text-pink-400 transition hover:bg-white disabled:opacity-50"
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="max-h-[60vh] overflow-y-auto p-5">
+              {loadingFavorites ? (
+                <div className="flex flex-col items-center justify-center py-12 text-pink-400">
+                  <LoaderCircle size={32} className="animate-spin" />
+                  <p className="mt-3 text-sm">
+                    กำลังโหลดรายชื่อ...
+                  </p>
+                </div>
+              ) : favoriteUsers.length === 0 ? (
+                <div className="py-12 text-center">
+                  <Heart
+                    size={42}
+                    className="mx-auto text-pink-200"
+                  />
+                  <p className="mt-3 font-semibold text-[#812B53]">
+                    ยังไม่มีผู้ถูกใจ
+                  </p>
+                  <p className="mt-1 text-sm text-pink-400">
+                    เมื่อมีสมาชิกกดหัวใจสินค้าของคุณ รายชื่อจะแสดงที่นี่
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="mb-3 text-sm text-pink-500">
+                    มีสมาชิกถูกใจสินค้านี้ {favoriteUsers.length} คน
+                  </p>
+
+                  {favoriteUsers.map((favorite) => (
+                    <div
+                      key={favorite.user_id}
+                      className="flex items-center gap-3 rounded-2xl border border-pink-100 p-3"
+                    >
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-50">
+                        {favorite.display_avatar ? (
+                          <img
+                            src={favorite.display_avatar}
+                            alt={favorite.display_name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <UserRound
+                            size={23}
+                            className="text-pink-300"
+                          />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[#812B53]">
+                          {favorite.display_name}
+                        </p>
+                        <p className="mt-1 text-xs text-pink-400">
+                          กดถูกใจเมื่อ{' '}
+                          {favorite.favorited_at
+                            ? new Date(
+                                favorite.favorited_at
+                              ).toLocaleString('th-TH', {
+                                dateStyle: 'medium',
+                                timeStyle: 'short'
+                              })
+                            : '-'}
+                        </p>
+                      </div>
+
+                      <Heart
+                        size={18}
+                        fill="currentColor"
+                        className="shrink-0 text-pink-400"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-pink-100 p-4">
+              <button
+                type="button"
+                onClick={closeFavorites}
+                disabled={loadingFavorites}
+                className="w-full rounded-xl bg-[#812B53] py-3 text-sm font-semibold text-white transition hover:bg-[#DD287A] disabled:opacity-50"
+              >
+                ปิดหน้าต่าง
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Custom Confirmation Modal */}
       {pendingAction && (
@@ -294,7 +532,7 @@ function MyProductsSection({
               <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
                 isDeleteAction
                   ? 'bg-red-50 text-red-500'
-                  : 'bg-[#F2ECE5] text-[#8B6F55]'
+                  : 'bg-pink-50 text-[#812B53]'
               }`}>
                 {isDeleteAction ? (
                   <Trash2 size={23} />
@@ -323,7 +561,7 @@ function MyProductsSection({
                   : 'นำสินค้ากลับมาขายอีกครั้ง?'}
             </h2>
 
-            <p className="mt-3 break-words text-sm leading-6 text-[#8B6F55]">
+            <p className="mt-3 break-words text-sm leading-6 text-[#C75B8C]">
               {isDeleteAction
                 ? `คุณต้องการลบประกาศ "${pendingAction.product.title}" ใช่หรือไม่? การลบนี้ไม่สามารถย้อนกลับได้`
                 : isSoldAction
@@ -342,7 +580,7 @@ function MyProductsSection({
               <button
                 type="button"
                 onClick={() => setPendingAction(null)}
-                className="flex-1 rounded-xl border border-[#E9DFD2] py-3 text-sm font-medium text-[#8B6F55] transition hover:bg-[#FAF8F4]"
+                className="flex-1 rounded-xl border border-pink-100 py-3 text-sm font-medium text-pink-500 transition hover:bg-pink-50"
               >
                 ยกเลิก
               </button>
@@ -355,7 +593,7 @@ function MyProductsSection({
                     ? 'bg-red-500 hover:bg-red-600'
                     : isSoldAction
                       ? 'bg-green-700 hover:bg-green-800'
-                      : 'bg-[#8B6F55] hover:bg-[#72583F]'
+                      : 'bg-[#812B53] hover:bg-[#DD287A]'
                 }`}
               >
                 {isDeleteAction
@@ -370,11 +608,11 @@ function MyProductsSection({
       )}
 
       {/* Header */}
-      <header className="border-b border-[#E9DFD2] bg-white">
+      <header className="border-b border-pink-100 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
           <button
             onClick={onBack}
-            className="flex items-center gap-2 text-sm text-[#8B6F55] hover:text-[#49392E]"
+            className="flex items-center gap-2 text-sm text-[#C75B8C] hover:text-[#812B53]"
           >
             <ArrowLeft size={19} />
             กลับหน้าหลัก
@@ -383,7 +621,7 @@ function MyProductsSection({
           <button
             onClick={fetchMyProducts}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl border border-[#E9DFD2] px-4 py-2 text-sm hover:bg-[#FAF8F4] disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl border border-pink-100 px-4 py-2 text-sm hover:bg-pink-50 disabled:opacity-50"
           >
             <RefreshCw
               size={16}
@@ -399,7 +637,7 @@ function MyProductsSection({
         {/* Title */}
         <div className="mb-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#49392E] text-white">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#812B53] text-white">
               <Package size={25} />
             </div>
 
@@ -407,7 +645,7 @@ function MyProductsSection({
               <h1 className="text-2xl font-bold">
                 สินค้าของฉัน
               </h1>
-              <p className="mt-1 text-sm text-[#A18469]">
+              <p className="mt-1 text-sm text-[#C75B8C]">
                 จัดการประกาศสินค้าที่คุณลงขาย
               </p>
             </div>
@@ -416,8 +654,8 @@ function MyProductsSection({
 
         {/* Statistics */}
         <div className="mb-8 grid grid-cols-3 gap-3">
-          <div className="rounded-2xl border border-[#E9DFD2] bg-white p-4">
-            <div className="flex items-center gap-2 text-[#8B6F55]">
+          <div className="rounded-2xl border border-pink-100 bg-white p-4">
+            <div className="flex items-center gap-2 text-[#C75B8C]">
               <Layers size={17} />
               <span className="text-xs">ทั้งหมด</span>
             </div>
@@ -438,8 +676,8 @@ function MyProductsSection({
             <p className="text-xs text-gray-400">รายการ</p>
           </div>
 
-          <div className="rounded-2xl border border-[#E9DFD2] bg-white p-4">
-            <div className="flex items-center gap-2 text-[#8B6F55]">
+          <div className="rounded-2xl border border-pink-100 bg-white p-4">
+            <div className="flex items-center gap-2 text-[#C75B8C]">
               <CheckCircle size={17} />
               <span className="text-xs">ขายแล้ว</span>
             </div>
@@ -458,8 +696,8 @@ function MyProductsSection({
               onClick={() => setActiveTab(tab.id)}
               className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
                 activeTab === tab.id
-                  ? 'bg-[#49392E] text-white'
-                  : 'border border-[#E9DFD2] bg-white text-[#8B6F55] hover:bg-[#F2ECE5]'
+                  ? 'bg-[#812B53] text-white'
+                  : 'border border-pink-100 bg-white text-[#C75B8C] hover:bg-pink-50'
               }`}
             >
               {tab.label}
@@ -472,12 +710,12 @@ function MyProductsSection({
 
         {/* Product List */}
         {loading ? (
-          <div className="py-20 text-center text-[#8B6F55]">
+          <div className="py-20 text-center text-[#C75B8C]">
             กำลังโหลดสินค้าของคุณ...
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#D8C8B8] bg-white py-20 text-center">
-            <Package size={48} className="mx-auto text-[#C4A484]" />
+          <div className="rounded-3xl border border-dashed border-pink-200 bg-white py-20 text-center">
+            <Package size={48} className="mx-auto text-pink-300" />
 
             <h2 className="mt-4 text-lg font-semibold">
               {activeTab === 'sold'
@@ -502,11 +740,12 @@ function MyProductsSection({
               const isSold = product.status === 'sold'
               const isUpdating = updatingStatusId === product.id
               const isDeleting = deletingId === product.id
+              const favoriteCount = favoriteCounts[product.id]
 
               return (
                 <div
                   key={product.id}
-                  className="overflow-hidden rounded-2xl border border-[#E9DFD2] bg-white shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm"
                 >
 
                   {/* Product Image and Detail */}
@@ -514,7 +753,7 @@ function MyProductsSection({
                     onClick={() => onProductClick?.(product)}
                     className="block w-full text-left"
                   >
-                    <div className="relative flex aspect-[4/3] items-center justify-center bg-[#F2ECE5]">
+                    <div className="relative flex aspect-[4/3] items-center justify-center bg-pink-50">
 
                       {product.displayImages?.[0] ? (
                         <img
@@ -527,7 +766,7 @@ function MyProductsSection({
                       ) : (
                         <ImageIcon
                           size={42}
-                          className="text-[#C4A484]"
+                          className="text-pink-300"
                         />
                       )}
 
@@ -541,7 +780,7 @@ function MyProductsSection({
                     </div>
 
                     <div className="p-4">
-                      <p className="text-xs text-[#A18469]">
+                      <p className="text-xs text-[#C75B8C]">
                         {product.category}
                       </p>
 
@@ -549,12 +788,12 @@ function MyProductsSection({
                         {product.title}
                       </h3>
 
-                      <p className="mt-2 text-lg font-bold text-[#8B6F55]">
+                      <p className="mt-2 text-lg font-bold text-[#812B53]">
                         ฿{Number(product.price).toLocaleString('th-TH')}
                       </p>
 
                       <p className={`mt-2 text-xs font-medium ${
-                        isSold ? 'text-green-600' : 'text-[#A18469]'
+                        isSold ? 'text-green-600' : 'text-[#C75B8C]'
                       }`}>
                         {isSold
                           ? '● ขายสำเร็จแล้ว'
@@ -563,14 +802,45 @@ function MyProductsSection({
                     </div>
                   </button>
 
+                  {/* Favorite Information */}
+                  <div className="mx-3 mb-3 rounded-xl bg-pink-50 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-[#C75B8C]">
+                        <Heart
+                          size={17}
+                          fill="currentColor"
+                          className="text-pink-500"
+                        />
+                        <span>
+                          {favoriteCount === undefined
+                            ? 'กำลังโหลด...'
+                            : favoriteCount === null
+                              ? 'โหลดจำนวนไม่สำเร็จ'
+                              : `ถูกใจ ${favoriteCount} คน`}
+                        </span>
+                      </div>
+
+                      <Users size={17} className="text-pink-400" />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleShowFavorites(product)}
+                      disabled={favoriteCount === undefined || favoriteCount === null}
+                      className="mt-2 w-full rounded-lg border border-pink-200 bg-white py-2 text-xs font-semibold text-[#812B53] transition hover:bg-pink-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      ดูรายชื่อผู้ถูกใจ
+                    </button>
+                  </div>
+
                   {/* Action Buttons */}
-                  <div className="space-y-2 border-t border-[#F0E9E1] p-3">
+                  <div className="space-y-2 border-t border-pink-100 p-3">
 
                     {!isSold && (
                       <button
                         onClick={() => onEdit?.(product)}
                         disabled={isUpdating || isDeleting}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E9DFD2] py-2.5 text-sm text-[#49392E] hover:bg-[#DCCDBD] disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-pink-100 py-2.5 text-sm text-[#812B53] hover:bg-pink-200 disabled:opacity-50"
                       >
                         <Pencil size={15} />
                         แก้ไขสินค้า
@@ -582,7 +852,7 @@ function MyProductsSection({
                       disabled={isUpdating || isDeleting}
                       className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium text-white disabled:opacity-50 ${
                         isSold
-                          ? 'bg-[#8B6F55] hover:bg-[#72583F]'
+                          ? 'bg-[#812B53] hover:bg-[#DD287A]'
                           : 'bg-green-700 hover:bg-green-800'
                       }`}
                     >
