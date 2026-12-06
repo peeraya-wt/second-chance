@@ -662,54 +662,132 @@ if (showCart) {
               ออกจากระบบ
             </button>
 
-                        {/* Mobile Menu */}
-            {menuOpen && (
-              <div className="absolute right-0 top-14 z-50 w-56 rounded-2xl border border-[#F8D8E7] bg-white p-3 shadow-xl md:hidden">
+                       {/* Mobile Menu */}
+{menuOpen && (
+  <div className="absolute right-0 top-14 z-50 max-h-[75vh] w-64 overflow-y-auto rounded-2xl border border-[#F8D8E7] bg-white p-3 shadow-xl md:hidden">
 
-                <p className="mb-3 break-all px-2 text-xs text-gray-500">
-                  {user.user_metadata?.display_name ||
-                    user.user_metadata?.student_id ||
-                    'สมาชิก'}
-                </p>
+    <p className="mb-3 break-all border-b border-[#F8D8E7] px-3 pb-3 text-xs text-gray-500">
+      {user.user_metadata?.display_name ||
+        user.user_metadata?.student_id ||
+        'สมาชิก'}
+    </p>
 
-                <button
-                  onClick={handleOpenProfile}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
-                >
-                  <UserRound size={17} />
-                  โปรไฟล์ของฉัน
-                </button>
+    {/* หน้าหลัก */}
+    <button
+      onClick={handleGoHome}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
+    >
+      <Recycle size={18} />
+      หน้าหลัก
+    </button>
 
-                {isAdmin && (
-                  <button
-                    onClick={() => {
-                      window.location.href = '/admin'
-                    }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-[#D9468C] hover:bg-[#FFF7FB]"
-                  >
-                    <ShieldCheck size={17} />
-                    Admin
-                  </button>
-                )}
+    {/* สินค้าทั้งหมด */}
+    <button
+      onClick={() => {
+        handleGoHome()
+        setTimeout(() => {
+          document.getElementById('products')?.scrollIntoView({
+            behavior: 'smooth'
+          })
+        }, 100)
+      }}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
+    >
+      <Search size={18} />
+      สินค้าทั้งหมด
+    </button>
 
-                <button
-                  onClick={handleSell}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
-                >
-                  <Plus size={17} />
-                  ลงขายสินค้า
-                </button>
+    {/* สินค้าที่ถูกใจ */}
+    <button
+      onClick={() => {
+        setShowFavorites(true)
+        setShowMyProducts(false)
+        setShowProfile(false)
+        setShowSell(false)
+        setShowCart(false)
+        setShowOrders(false)
+        setSelectedProduct(null)
+        setEditingProduct(null)
+        setMenuOpen(false)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
+    >
+      <Heart size={18} />
+      สินค้าที่ถูกใจ
+    </button>
 
-                <button
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm text-red-500 hover:bg-red-50"
-                >
-                  <LogOut size={17} />
-                  ออกจากระบบ
-                </button>
+    {/* สินค้าของฉัน */}
+    <button
+      onClick={() => {
+        setShowMyProducts(true)
+        setShowFavorites(false)
+        setShowProfile(false)
+        setShowSell(false)
+        setShowCart(false)
+        setShowOrders(false)
+        setSelectedProduct(null)
+        setEditingProduct(null)
+        setMenuOpen(false)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
+    >
+      <Package size={18} />
+      สินค้าของฉัน
+    </button>
 
-              </div>
-            )}
+    {/* คำสั่งซื้อ */}
+    <button
+      onClick={handleOpenOrders}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
+    >
+      <ShoppingCart size={18} />
+      คำสั่งซื้อ
+    </button>
+
+    {/* โปรไฟล์ */}
+    <button
+      onClick={handleOpenProfile}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
+    >
+      <UserRound size={18} />
+      โปรไฟล์ของฉัน
+    </button>
+
+    {/* Admin */}
+    {isAdmin && (
+      <button
+        onClick={() => {
+          window.location.href = '/admin'
+        }}
+        className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D9468C] hover:bg-[#FFF7FB]"
+      >
+        <ShieldCheck size={18} />
+        Admin
+      </button>
+    )}
+
+    {/* ลงขายสินค้า */}
+    <button
+      onClick={handleSell}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#FFF7FB]"
+    >
+      <Plus size={18} />
+      ลงขายสินค้า
+    </button>
+
+    {/* ออกจากระบบ */}
+    <button
+      onClick={handleLogout}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-red-500 hover:bg-red-50"
+    >
+      <LogOut size={18} />
+      ออกจากระบบ
+    </button>
+
+  </div>
+)}
           </div>
         </div>
       </nav>

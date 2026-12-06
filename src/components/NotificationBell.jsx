@@ -231,7 +231,7 @@ function NotificationBell({ user, onProductClick, onOrdersClick }) {
             aria-label="ปิดหน้าต่างแจ้งเตือน"
           />
 
-          <div className="absolute right-0 top-12 z-50 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-xl">
+          <div className="fixed right-3 top-24 z-50 w-[calc(100vw-24px)] max-w-[360px] overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-xl md:absolute md:right-0 md:top-12 md:w-[min(360px,calc(100vw-24px))]">
 
             {/* Header */}
             <div className="flex items-center justify-between border-b border-pink-100 px-4 py-4">
